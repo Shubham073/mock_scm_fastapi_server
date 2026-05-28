@@ -9,12 +9,15 @@ def get_pos(
     page_size: int = 10,
     status: str = None,
     supplier_id: str = None,
-    procurement_specialist_id: str = None
+    procurement_specialist_id: str = None,
+    sort_by: str = None,
+    search: str = None
 ):
     pos = read_json("purchase_orders.json")
-
+    print(f"Status filtering: {status}")
     if status:
         pos = [p for p in pos if p["status"] == status]
+        print(f"Filtered by status: {len(pos)} POs found")
 
     if supplier_id:
         pos = [p for p in pos if p["supplier_id"] == supplier_id]
@@ -24,6 +27,21 @@ def get_pos(
             p for p in pos
             if p["procurement_specialist_id"] == procurement_specialist_id
         ]
+
+    # Search filter
+    if search:
+        search_lower = search.lower()
+        pos = [
+            p for p in pos
+            if search_lower in p.get("po_number", "").lower()
+            or search_lower in p.get("supplier_name", "").lower()
+        ]
+
+    # Sorting
+    if sort_by == "delivery_date_asc":
+        pos = sorted(pos, key=lambda x: x.get("delivery_date", ""))
+    elif sort_by == "delivery_date_desc":
+        pos = sorted(pos, key=lambda x: x.get("delivery_date", ""), reverse=True)
 
     total = len(pos)
 
